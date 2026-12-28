@@ -1,0 +1,39 @@
+name: Build SanSmoke
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Siapkan file build
+        run: |
+          mkdir -p build
+          cat > build/Android.mk << 'EOF'
+          LOCAL_PATH := $(abspath .)
+          include $(CLEAR_VARS)
+          LOCAL_MODULE := SanSmoke
+          LOCAL_SRC_FILES := main.cpp $(patsubst $(LOCAL_PATH)/%,%,$(wildcard $(LOCAL_PATH)/mod/*.cpp))
+          LOCAL_C_INCLUDES := $(LOCAL_PATH)
+          LOCAL_CPPFLAGS := -std=c++17 -O2
+          LOCAL_LDLIBS := -llog
+          include $(BUILD_SHARED_LIBRARY)
+          EOF
+          cat > build/Application.mk << 'EOF'
+          APP_ABI := armeabi-v7a
+          APP_PLATFORM := android-21
+          APP_STL := c++_static
+          EOF
+
+      - name: Build
+        run: |
+          $ANDROID_NDK_LATEST_HOME/ndk-build NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=build/Android.mk NDK_APPLICATION_MK=build/Application.mk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SanSmoke
+          path: libs/armeabi-v7a/libSanSmoke.so
